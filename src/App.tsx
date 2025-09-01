@@ -1,18 +1,22 @@
+// src/App.tsx
 /**
  * React Form Components - Main Application
  * カスタムフックを活用したフォーム実装 - メインアプリケーション
  */
-
 import ContactForm from './components/ContactForm'
+import LangSwitcher from './components/LangSwitcher'
 import './styles/global.css'
 
 function App() {
   return (
     <div className='app'>
       <header className='app__header'>
-        <div className='container'>
-          <h1 className='app__title'>React フォームコンポーネント</h1>
-          <p className='app__subtitle'>useFormカスタムフックを活用した実践的なフォーム実装</p>
+        <div className='container' style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+          <div>
+            <h1 className='app__title'>React フォームコンポーネント</h1>
+            <p className='app__subtitle'>useFormカスタムフックを活用した実践的なフォーム実装</p>
+          </div>
+          <LangSwitcher />  {/* ← 右上に表示 */}
         </div>
       </header>
 

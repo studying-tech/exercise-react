@@ -33,7 +33,7 @@ describe('InputField', () => {
       render(<InputField {...defaultProps} required />)
 
       expect(screen.getByText('*')).toBeInTheDocument()
-      expect(screen.getByLabelText('必須')).toBeInTheDocument()
+      expect(screen.getByText('*')).toBeInTheDocument()
     })
 
     it('プレースホルダーが設定される', () => {

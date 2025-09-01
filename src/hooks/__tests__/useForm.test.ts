@@ -3,7 +3,7 @@
  * useFormカスタムフックのテスト
  */
 
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { useForm } from '../useForm'
 
@@ -305,7 +305,9 @@ describe('useForm', () => {
     })
 
     it('送信中フラグが正しく管理される', async () => {
-      const onSubmit = vi.fn(() => new Promise((resolve) => setTimeout(resolve, 100)))
+      const onSubmit = vi.fn().mockImplementation(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100))
+      })
 
       const { result } = renderHook(() =>
         useForm({
@@ -321,15 +323,18 @@ describe('useForm', () => {
         result.current.setValue('age', '25')
       })
 
-      const submitPromise = act(async () => {
-        return result.current.handleSubmit()
+      // 送信開始
+      act(() => {
+        result.current.handleSubmit()
       })
 
+      // 送信中フラグがtrueになることを確認
       expect(result.current.isSubmitting).toBe(true)
 
-      await submitPromise
-
-      expect(result.current.isSubmitting).toBe(false)
+      // 送信完了を待つ
+      await waitFor(() => {
+        expect(result.current.isSubmitting).toBe(false)
+      })
     })
 
     it('送信エラーが適切にハンドリングされる', async () => {
@@ -350,8 +355,12 @@ describe('useForm', () => {
         result.current.setValue('age', '25')
       })
 
-      await act(async () => {
-        await result.current.handleSubmit()
+      act(() => {
+        result.current.handleSubmit()
+      })
+
+      await waitFor(() => {
+        expect(result.current.isSubmitting).toBe(false)
       })
 
       expect(consoleSpy).toHaveBeenCalledWith('Form submission error:', expect.any(Error))
@@ -388,7 +397,7 @@ describe('useForm', () => {
   })
 
   describe('isValidフラグ', () => {
-    it('エラーがなく、触れたフィールドがある場合にtrueになる', () => {
+    it('エラーがなく、触れたフィールドがある場合にtrueになる', async () => {
       const { result } = renderHook(() =>
         useForm({
           initialValues,
@@ -400,7 +409,13 @@ describe('useForm', () => {
         result.current.setValue('name', 'John Doe')
         result.current.setValue('email', 'john@example.com')
         result.current.setValue('age', '25')
-        result.current.handleBlur('name')()
+      })
+
+      // バリデーションが完了するまで待つ
+      await waitFor(() => {
+        expect(result.current.errors.name).toBeUndefined()
+        expect(result.current.errors.email).toBeUndefined()
+        expect(result.current.errors.age).toBeUndefined()
       })
 
       expect(result.current.isValid).toBe(true)

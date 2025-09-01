@@ -3,29 +3,29 @@
  * 再利用可能な入力フィールドコンポーネント
  */
 
-import type React from 'react'
-import type { ChangeEvent } from 'react'
+import type React from "react";
+import type { ChangeEvent } from "react";
 
 export interface InputFieldProps {
-  label: string
-  name: string
-  type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'url'
-  value: string
-  error?: string
-  touched?: boolean
-  placeholder?: string
-  required?: boolean
-  disabled?: boolean
-  autoComplete?: string
-  onChange: (event: ChangeEvent<HTMLInputElement>) => void
-  onBlur: () => void
-  className?: string
+  label: string;
+  name: string;
+  type?: "text" | "email" | "password" | "number" | "tel" | "url";
+  value: string;
+  error?: string;
+  touched?: boolean;
+  placeholder?: string;
+  required?: boolean;
+  disabled?: boolean;
+  autoComplete?: string;
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  onBlur: () => void;
+  className?: string;
 }
 
 export const InputField: React.FC<InputFieldProps> = ({
   label,
   name,
-  type = 'text',
+  type = "text",
   value,
   error,
   touched,
@@ -35,18 +35,18 @@ export const InputField: React.FC<InputFieldProps> = ({
   autoComplete,
   onChange,
   onBlur,
-  className = '',
+  className = "",
 }) => {
-  const hasError = touched && error
-  const fieldId = `field-${name}`
-  const errorId = `${fieldId}-error`
+  const hasError = touched && !!error;
+  const fieldId = `field-${name}`;
+  const errorId = `${fieldId}-error`;
 
   return (
     <div className={`input-field ${className}`}>
-      <label htmlFor={fieldId} className='input-field__label'>
+      <label htmlFor={fieldId} className="input-field__label">
         {label}
         {required && (
-          <span className='input-field__required' aria-label='必須'>
+          <span className="input-field__required" aria-hidden="true">
             *
           </span>
         )}
@@ -63,18 +63,20 @@ export const InputField: React.FC<InputFieldProps> = ({
         autoComplete={autoComplete}
         onChange={onChange}
         onBlur={onBlur}
-        className={`input-field__input ${hasError ? 'input-field__input--error' : ''}`}
+        className={`input-field__input ${
+          hasError ? "input-field__input--error" : ""
+        }`}
         aria-invalid={hasError}
         aria-describedby={hasError ? errorId : undefined}
       />
 
       {hasError && (
-        <div id={errorId} className='input-field__error' role='alert'>
+        <div id={errorId} className="input-field__error" role="alert">
           {error}
         </div>
       )}
     </div>
-  )
-}
+  );
+};
 
-export default InputField
+export default InputField;
