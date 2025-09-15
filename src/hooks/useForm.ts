@@ -1,217 +1,186 @@
-/**
- * React Form Components - useForm Hook
- * フォーム状態管理カスタムフック
- */
+import { type ChangeEvent, useState, useCallback, useEffect, useRef } from 'react'
 
-import { type ChangeEvent, useCallback, useState } from 'react'
-
-export interface FormField {
-  value: string
-  error?: string
-  touched: boolean
+// バリデーションルールの型定義
+export type ValidationRule = {
+  required?: boolean        // 必須チェック
+  minLength?: number        // 最小文字数
+  maxLength?: number        // 最大文字数
+  pattern?: RegExp          // 正規表現チェック
+  custom?: (value: string) => string | undefined // カスタムチェック
 }
 
-export interface ValidationRule {
-  required?: boolean
-  minLength?: number
-  maxLength?: number
-  pattern?: RegExp
-  custom?: (value: string) => string | undefined
+// フォーム全体のバリデーションルール
+type ValidationRules<T> = Partial<Record<keyof T, ValidationRule>>
+
+// useFormのオプション型
+interface UseFormParams<T> {
+  initialValues: T                         // 初期値
+  validationRules?: ValidationRules<T>     // バリデーションルール
+  onSubmit: (values: T) => Promise<void> | void // 送信時コールバック
 }
 
-export interface FormConfig<T extends Record<string, unknown>> {
-  initialValues: T
-  validationRules?: Partial<Record<keyof T, ValidationRule>>
-  onSubmit?: (values: T) => void | Promise<void>
-}
+// 【課題1】useFormフック本体
+export function useForm<T extends Record<string, any>>(params: UseFormParams<T>) {
+  const { initialValues, validationRules, onSubmit } = params
 
-export interface UseFormReturn<T extends Record<string, unknown>> {
-  values: T
-  errors: Partial<Record<keyof T, string>>
-  touched: Partial<Record<keyof T, boolean>>
-  isValid: boolean
-  isSubmitting: boolean
-  handleChange: (
-    name: keyof T,
-  ) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void
-  handleBlur: (name: keyof T) => () => void
-  setValue: (name: keyof T, value: string) => void
-  setError: (name: keyof T, error: string) => void
-  resetForm: () => void
-  handleSubmit: (event?: React.FormEvent) => Promise<void>
-  validateField: (name: keyof T) => string | undefined
-  validateForm: () => boolean
-}
-
-export function useForm<T extends Record<string, unknown>>({
-  initialValues,
-  validationRules = {},
-  onSubmit,
-}: FormConfig<T>): UseFormReturn<T> {
+  // 【課題2】フォーム状態管理
   const [values, setValues] = useState<T>(initialValues)
   const [errors, setErrors] = useState<Partial<Record<keyof T, string>>>({})
   const [touched, setTouched] = useState<Partial<Record<keyof T, boolean>>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  // 【追加課題】localStorage用の初回レンダー判定
+  const isFirstRender = useRef(true)
+
+  // 【課題3】単一フィールドバリデーション
   const validateField = useCallback(
-    (name: keyof T): string | undefined => {
-      const value = values[name]
-      const rules = validationRules[name]
+    (name: keyof T, value: any): string | undefined => {
+      const rule = validationRules?.[name]
+      if (!rule) return
 
-      if (!rules) return undefined
+      // 【課題4】必須チェック
+      if (rule.required && (value === '' || value === null || value === undefined))
+        return '必須項目です'
 
-      // Required validation
-      if (rules.required && (!value || value.toString().trim() === '')) {
-        return 'この項目は必須です'
-      }
+      // 【課題5】最小文字数チェック
+      if (rule.minLength && typeof value === 'string' && value.length < rule.minLength)
+        return `${rule.minLength}文字以上入力してください`
 
-      // Skip other validations if field is empty and not required
-      if (!value || value.toString().trim() === '') {
-        return undefined
-      }
+      // 【課題6】最大文字数チェック
+      if (rule.maxLength && typeof value === 'string' && value.length > rule.maxLength)
+        return `${rule.maxLength}文字以内で入力してください`
 
-      const stringValue = value.toString()
-
-      // MinLength validation
-      if (rules.minLength && stringValue.length < rules.minLength) {
-        return `${rules.minLength}文字以上で入力してください`
-      }
-
-      // MaxLength validation
-      if (rules.maxLength && stringValue.length > rules.maxLength) {
-        return `${rules.maxLength}文字以内で入力してください`
-      }
-
-      // Pattern validation
-      if (rules.pattern && !rules.pattern.test(stringValue)) {
+      // 【課題7】パターンチェック
+      if (rule.pattern && typeof value === 'string' && !rule.pattern.test(value))
         return '形式が正しくありません'
-      }
 
-      // Custom validation
-      if (rules.custom) {
-        return rules.custom(stringValue)
-      }
+      // 【課題8】カスタムバリデーション
+      if (rule.custom) return rule.custom(value)
 
       return undefined
     },
-    [values, validationRules],
+    [validationRules],
   )
 
-  const validateForm = useCallback((): boolean => {
+  // 【課題9】全フィールドのバリデーション
+  const validateForm = useCallback(() => {
     const newErrors: Partial<Record<keyof T, string>> = {}
-    let isFormValid = true
+    if (!validationRules) return newErrors
 
-    Object.keys(initialValues).forEach((key) => {
-      const fieldName = key as keyof T
-      const error = validateField(fieldName)
-      if (error) {
-        newErrors[fieldName] = error
-        isFormValid = false
-      }
-    })
+    for (const key in validationRules) {
+      const error = validateField(key, values[key])
+      if (error) newErrors[key] = error
+    }
+    return newErrors
+  }, [validateField, validationRules, values])
 
-    setErrors(newErrors)
-    return isFormValid
-  }, [initialValues, validateField])
-
-  const isValid = Object.keys(errors).length === 0 && Object.keys(touched).length > 0
-
+  // 【課題10】onChangeハンドラー
   const handleChange = useCallback(
-    (name: keyof T) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-      const { value, type, checked } = event.target as HTMLInputElement
-      const fieldValue = type === 'checkbox' ? checked : value
+    (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+      const { name, type, value } = e.target
+      const fieldName = name as keyof T
 
-      setValues((prev) => ({ ...prev, [name]: fieldValue }))
+      // 【課題11】チェックボックスの値処理
+      const fieldValue = type === 'checkbox' && 'checked' in e.target ? (e.target as HTMLInputElement).checked : value
 
-      // Clear error when user starts typing
-      if (errors[name]) {
-        setErrors((prev) => {
-          const newErrors = { ...prev }
-          delete newErrors[name]
-          return newErrors
-        })
+      setValues((prev) => ({ ...prev, [fieldName]: fieldValue }))
+
+      // 【課題12】touchedフィールドのバリデーション
+      if (touched[fieldName]) {
+        const error = validateField(fieldName, fieldValue)
+        setErrors((prev) => ({ ...prev, [fieldName]: error }))
       }
     },
-    [errors],
+    [touched, validateField],
   )
 
+  // 【課題13】onBlurハンドラー
   const handleBlur = useCallback(
-    (name: keyof T) => () => {
+    (name: keyof T) => (_e?: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
       setTouched((prev) => ({ ...prev, [name]: true }))
-
-      const error = validateField(name)
-      if (error) {
-        setErrors((prev) => ({ ...prev, [name]: error }))
-      }
+      const error = validateField(name, values[name])
+      setErrors((prev) => ({ ...prev, [name]: error }))
     },
-    [validateField],
+    [validateField, values],
   )
 
-  const setValue = useCallback((name: keyof T, value: string) => {
-    setValues((prev) => ({ ...prev, [name]: value }))
-  }, [])
+  // 【追加課題】localStorageに保存
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false
+      return
+    }
+    localStorage.setItem('formData', JSON.stringify(values))
+  }, [values])
 
-  const setError = useCallback((name: keyof T, error: string) => {
-    setErrors((prev) => ({ ...prev, [name]: error }))
-  }, [])
-
-  const resetForm = useCallback(() => {
-    setValues(initialValues)
-    setErrors({})
-    setTouched({})
-    setIsSubmitting(false)
-  }, [initialValues])
-
+  // 【課題14】フォーム送信ハンドラー
   const handleSubmit = useCallback(
-    async (event?: React.FormEvent) => {
-      if (event) {
-        event.preventDefault()
-      }
-
+    async (e: React.FormEvent) => {
+      e.preventDefault()
       setIsSubmitting(true)
 
       try {
-        // Mark all fields as touched
-        const allTouched = Object.keys(initialValues).reduce(
-          (acc, key) => {
-            acc[key as keyof T] = true
-            return acc
-          },
-          {} as Partial<Record<keyof T, boolean>>,
+        // 全フィールドをtouchedに設定して全エラー表示
+        setTouched(
+          Object.keys(values).reduce((acc, key) => ({ ...acc, [key]: true }), {} as Record<keyof T, boolean>),
         )
-        setTouched(allTouched)
 
-        // Validate form
-        if (!validateForm()) {
-          return
-        }
+        const newErrors = validateForm()
+        setErrors(newErrors)
 
-        // Submit form
-        if (onSubmit) {
+        if (Object.keys(newErrors).length === 0) {
           await onSubmit(values)
+          // 送信成功後はリセット
+          setValues(initialValues)
+          setTouched({})
+          setErrors({})
         }
-      } catch (error) {
-        console.error('Form submission error:', error)
       } finally {
         setIsSubmitting(false)
       }
     },
-    [initialValues, validateForm, onSubmit, values],
+    [validateForm, onSubmit, values, initialValues],
   )
+
+  // 【課題15】フォームリセット
+  const resetForm = useCallback(() => {
+    setValues(initialValues)
+    setErrors({})
+    setTouched({})
+  }, [initialValues])
+
+  // 【課題16】特定フィールドの値設定
+  const setValue = useCallback(
+    (name: keyof T, value: any) => {
+      setValues((prev) => ({ ...prev, [name]: value }))
+      if (touched[name]) {
+        const error = validateField(name, value)
+        setErrors((prev) => ({ ...prev, [name]: error }))
+      }
+    },
+    [touched, validateField],
+  )
+
+  // 【課題17】特定フィールドのエラー設定
+  const setError = useCallback((name: keyof T, error: string) => {
+    setErrors((prev) => ({ ...prev, [name]: error }))
+  }, [])
+
+  // フォーム全体の有効性チェック
+  const isValid = Object.keys(errors).length === 0 && Object.keys(touched).length > 0
 
   return {
     values,
     errors,
     touched,
-    isValid,
     isSubmitting,
+    isValid,
     handleChange,
     handleBlur,
-    setValue,
-    setError,
-    resetForm,
     handleSubmit,
-    validateField,
-    validateForm,
+    resetForm,
+    setValue, // 【追加課題】
+    setError, // 【追加課題】
+    setValues, // localStorage復元用に残す
   }
 }

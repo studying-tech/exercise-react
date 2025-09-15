@@ -1,19 +1,13 @@
-/**
- * React Form Components - Radio Group Component
- * ラジオボタングループコンポーネント
- */
-
 import type React from 'react'
-import type { ChangeEvent } from 'react'
 
-export interface RadioOption {
+// 【課題33】RadioOption
+type RadioOption = {
   value: string
   label: string
-  disabled?: boolean
-  description?: string
 }
 
-export interface RadioGroupProps {
+// 【課題34】RadioGroupProps
+type RadioGroupProps = {
   label: string
   name: string
   value: string
@@ -21,11 +15,8 @@ export interface RadioGroupProps {
   error?: string
   touched?: boolean
   required?: boolean
-  disabled?: boolean
-  onChange: (event: ChangeEvent<HTMLInputElement>) => void
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
   onBlur: () => void
-  className?: string
-  inline?: boolean
 }
 
 export const RadioGroup: React.FC<RadioGroupProps> = ({
@@ -35,71 +26,64 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
   options,
   error,
   touched,
-  required = false,
-  disabled = false,
+  required,
   onChange,
   onBlur,
-  className = '',
-  inline = false,
 }) => {
   const hasError = touched && error
-  const groupId = `group-${name}`
-  const errorId = `${groupId}-error`
 
-  return (
-    <fieldset className={`radio-group ${inline ? 'radio-group--inline' : ''} ${className}`}>
-      <legend className='radio-group__legend'>
+ return (
+  <div className="form-field">
+    {/* 【課題35】fieldset */}
+    <fieldset
+      className="radio-group"
+      role="radiogroup" 
+      aria-invalid={hasError ? 'true' : 'false'} // エラー判定
+      aria-describedby={hasError ? `${name}-error` : undefined} // エラーメッセージ連携
+    >
+      {/* 【課題36】legend */}
+      <legend className="radio-group__legend">
         {label}
-        {required && (
-          <span className='radio-group__required' aria-label='必須'>
-            *
-          </span>
-        )}
+        {required && <span className="radio-group__required">*</span>}
       </legend>
 
-      <div className='radio-group__options' role='radiogroup' aria-labelledby={groupId}>
-        {options.map((option) => {
-          const optionId = `${name}-${option.value}`
-          const descriptionId = option.description ? `${optionId}-description` : undefined
+      {/* 【課題37】ラジオボタン */}
+      <div className="radio-group__options">
+      {options.map((option, index) => {
+        // 【課題38】ID生成
+        const radioId = `${name}-${index}`
 
-          return (
-            <div key={option.value} className='radio-option'>
-              <input
-                id={optionId}
-                name={name}
-                type='radio'
-                value={option.value}
-                checked={value === option.value}
-                onChange={onChange}
-                onBlur={onBlur}
-                disabled={disabled || option.disabled}
-                className={`radio-option__input ${hasError ? 'radio-option__input--error' : ''}`}
-                aria-invalid={hasError}
-                aria-describedby={[hasError ? errorId : null, descriptionId].filter(Boolean).join(' ') || undefined}
-              />
-
-              <label htmlFor={optionId} className='radio-option__label'>
-                <span className='radio-option__radio' aria-hidden='true' />
-                <span className='radio-option__text'>{option.label}</span>
-              </label>
-
-              {option.description && (
-                <div id={descriptionId} className='radio-option__description'>
-                  {option.description}
-                </div>
-              )}
-            </div>
-          )
-        })}
+        return (
+          <div key={option.value} className="radio-option">
+            {/* 【課題39】radio input */}
+            <input
+              type="radio"
+              id={radioId}
+              name={name}
+              value={option.value}
+              checked={value === option.value}
+              onChange={onChange}
+              onBlur={onBlur}
+              className="radio-option__input"
+            />
+            {/* 【課題40】ラベル */}
+            <label htmlFor={radioId} className="radio-option__label">
+              <span className="radio-option__radio" />
+              <span className="radio-option__text">
+                {option.label}
+              </span>
+            </label>
+          </div>
+        )
+      })}
       </div>
-
-      {hasError && (
-        <div id={errorId} className='radio-group__error' role='alert'>
-          {error}
-        </div>
-      )}
     </fieldset>
-  )
-}
 
-export default RadioGroup
+    {touched && error && (
+      <span id={`${name}-error`} className="form-field__error" role="alert">
+        {error}
+      </span>
+    )}
+  </div>
+)
+}

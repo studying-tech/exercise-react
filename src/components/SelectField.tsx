@@ -1,30 +1,22 @@
-/**
- * React Form Components - Select Field Component
- * ドロップダウン選択コンポーネント
- */
 
 import type React from 'react'
-import type { ChangeEvent } from 'react'
 
-export interface SelectOption {
+// 【課題24】SelectOption
+type SelectOption = {
   value: string
   label: string
-  disabled?: boolean
 }
-
-export interface SelectFieldProps {
+// 【課題25】SelectFieldProps
+type SelectFieldProps = {
   label: string
   name: string
   value: string
   options: SelectOption[]
   error?: string
   touched?: boolean
-  placeholder?: string
   required?: boolean
-  disabled?: boolean
-  onChange: (event: ChangeEvent<HTMLSelectElement>) => void
+  onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void
   onBlur: () => void
-  className?: string
 }
 
 export const SelectField: React.FC<SelectFieldProps> = ({
@@ -34,59 +26,48 @@ export const SelectField: React.FC<SelectFieldProps> = ({
   options,
   error,
   touched,
-  placeholder,
-  required = false,
-  disabled = false,
+  required,
   onChange,
   onBlur,
-  className = '',
 }) => {
   const hasError = touched && error
-  const fieldId = `field-${name}`
-  const errorId = `${fieldId}-error`
 
   return (
-    <div className={`input-field ${className}`}>
-      <label htmlFor={fieldId} className='input-field__label'>
+    <div className="input-field">
+      {/* 【課題26】ラベル */}
+      <label htmlFor={name} className="input-field__label">
         {label}
-        {required && (
-          <span className='input-field__required' aria-label='必須'>
-            *
-          </span>
-        )}
+        {required && <span className="input-field__required">*</span>}
       </label>
 
+      {/* 【課題27】select */}
       <select
-        id={fieldId}
+        id={name}
         name={name}
         value={value}
         onChange={onChange}
         onBlur={onBlur}
-        required={required}
-        disabled={disabled}
         className={`input-field__select ${hasError ? 'input-field__select--error' : ''}`}
-        aria-invalid={hasError}
-        aria-describedby={hasError ? errorId : undefined}
+        aria-invalid={hasError ? 'true' : 'false'}
+        aria-describedby={hasError ? `${name}-error` : undefined}
       >
-        {placeholder && (
-          <option value='' disabled>
-            {placeholder}
-          </option>
-        )}
+        {/* 【課題28】デフォルトオプション */}
+        <option value="">選択してください</option>
+
+        {/* 【課題29】オプション */}
         {options.map((option) => (
-          <option key={option.value} value={option.value} disabled={option.disabled}>
+          <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
       </select>
 
+      {/* エラー */}
       {hasError && (
-        <div id={errorId} className='input-field__error' role='alert'>
+        <span id={`${name}-error`} className="input-field__error" role="alert">
           {error}
-        </div>
+        </span>
       )}
     </div>
   )
 }
-
-export default SelectField
