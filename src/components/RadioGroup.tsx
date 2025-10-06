@@ -74,7 +74,7 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
                 onBlur={onBlur}
                 disabled={disabled || option.disabled}
                 className={`radio-option__input ${hasError ? 'radio-option__input--error' : ''}`}
-                aria-invalid={hasError}
+                aria-invalid={hasError ? 'true' : 'false'}
                 aria-describedby={[hasError ? errorId : null, descriptionId].filter(Boolean).join(' ') || undefined}
               />
 

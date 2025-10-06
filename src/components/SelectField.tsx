@@ -65,7 +65,7 @@ export const SelectField: React.FC<SelectFieldProps> = ({
         required={required}
         disabled={disabled}
         className={`input-field__select ${hasError ? 'input-field__select--error' : ''}`}
-        aria-invalid={hasError}
+        aria-invalid={hasError ? 'true' : 'false'}
         aria-describedby={hasError ? errorId : undefined}
       >
         {placeholder && (

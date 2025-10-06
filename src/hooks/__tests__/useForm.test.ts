@@ -321,13 +321,16 @@ describe('useForm', () => {
         result.current.setValue('age', '25')
       })
 
-      const submitPromise = act(async () => {
-        return result.current.handleSubmit()
+      let submitPromise: Promise<void>
+      act(() => {
+        submitPromise = result.current.handleSubmit()
       })
 
       expect(result.current.isSubmitting).toBe(true)
 
-      await submitPromise
+      await act(async () => {
+        await submitPromise
+      })
 
       expect(result.current.isSubmitting).toBe(false)
     })
@@ -345,17 +348,17 @@ describe('useForm', () => {
       )
 
       act(() => {
-        result.current.setValue('name', 'John Doe')
-        result.current.setValue('email', 'john@example.com')
-        result.current.setValue('age', '25')
+        result.current?.setValue('name', 'John Doe')
+        result.current?.setValue('email', 'john@example.com')
+        result.current?.setValue('age', '25')
       })
 
       await act(async () => {
-        await result.current.handleSubmit()
+        await result.current?.handleSubmit()
       })
 
       expect(consoleSpy).toHaveBeenCalledWith('Form submission error:', expect.any(Error))
-      expect(result.current.isSubmitting).toBe(false)
+      expect(result.current?.isSubmitting).toBe(false)
 
       consoleSpy.mockRestore()
     })
@@ -371,19 +374,19 @@ describe('useForm', () => {
       )
 
       act(() => {
-        result.current.setValue('name', 'John Doe')
-        result.current.setError('name', 'エラー')
-        result.current.handleBlur('name')()
+        result.current?.setValue('name', 'John Doe')
+        result.current?.setError('name', 'エラー')
+        result.current?.handleBlur('name')()
       })
 
       act(() => {
-        result.current.resetForm()
+        result.current?.resetForm()
       })
 
-      expect(result.current.values).toEqual(initialValues)
-      expect(result.current.errors).toEqual({})
-      expect(result.current.touched).toEqual({})
-      expect(result.current.isSubmitting).toBe(false)
+      expect(result.current?.values).toEqual(initialValues)
+      expect(result.current?.errors).toEqual({})
+      expect(result.current?.touched).toEqual({})
+      expect(result.current?.isSubmitting).toBe(false)
     })
   })
 
@@ -396,14 +399,21 @@ describe('useForm', () => {
         }),
       )
 
+      // First set the values
       act(() => {
-        result.current.setValue('name', 'John Doe')
-        result.current.setValue('email', 'john@example.com')
-        result.current.setValue('age', '25')
-        result.current.handleBlur('name')()
+        result.current?.setValue('name', 'John Doe')
+        result.current?.setValue('email', 'john@example.com')
+        result.current?.setValue('age', '25')
       })
 
-      expect(result.current.isValid).toBe(true)
+      // Then trigger validation by blurring
+      act(() => {
+        result.current?.handleBlur('name')()
+        result.current?.handleBlur('email')()
+        result.current?.handleBlur('age')()
+      })
+
+      expect(result.current?.isValid).toBe(true)
     })
 
     it('エラーがある場合にfalseになる', () => {
@@ -415,10 +425,10 @@ describe('useForm', () => {
       )
 
       act(() => {
-        result.current.handleBlur('name')()
+        result.current?.handleBlur('name')()
       })
 
-      expect(result.current.isValid).toBe(false)
+      expect(result.current?.isValid).toBe(false)
     })
 
     it('触れたフィールドがない場合にfalseになる', () => {
@@ -429,7 +439,7 @@ describe('useForm', () => {
         }),
       )
 
-      expect(result.current.isValid).toBe(false)
+      expect(result.current?.isValid).toBe(false)
     })
   })
 })

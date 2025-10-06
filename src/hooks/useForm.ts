@@ -3,7 +3,7 @@
  * フォーム状態管理カスタムフック
  */
 
-import { type ChangeEvent, useCallback, useState } from 'react'
+import { type ChangeEvent, useCallback, useState, useMemo } from 'react'
 
 export interface FormField {
   value: string
@@ -114,7 +114,28 @@ export function useForm<T extends Record<string, unknown>>({
     return isFormValid
   }, [initialValues, validateField])
 
-  const isValid = Object.keys(errors).length === 0 && Object.keys(touched).length > 0
+  const isValid = useMemo(() => {
+    // If no fields have been touched, the form is not valid
+    if (Object.keys(touched).length === 0) {
+      return false
+    }
+
+    // Check if there are any current errors
+    if (Object.keys(errors).length > 0) {
+      return false
+    }
+
+    // Validate all touched fields in real-time
+    for (const key of Object.keys(touched)) {
+      const fieldName = key as keyof T
+      const error = validateField(fieldName)
+      if (error) {
+        return false
+      }
+    }
+
+    return true
+  }, [errors, touched, validateField])
 
   const handleChange = useCallback(
     (name: keyof T) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -149,7 +170,16 @@ export function useForm<T extends Record<string, unknown>>({
 
   const setValue = useCallback((name: keyof T, value: string) => {
     setValues((prev) => ({ ...prev, [name]: value }))
-  }, [])
+    
+    // Clear error if it exists for this field
+    if (errors[name]) {
+      setErrors((prev) => {
+        const newErrors = { ...prev }
+        delete newErrors[name]
+        return newErrors
+      })
+    }
+  }, [errors])
 
   const setError = useCallback((name: keyof T, error: string) => {
     setErrors((prev) => ({ ...prev, [name]: error }))
@@ -183,6 +213,7 @@ export function useForm<T extends Record<string, unknown>>({
 
         // Validate form
         if (!validateForm()) {
+          setIsSubmitting(false)
           return
         }
 

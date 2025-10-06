@@ -7,7 +7,7 @@ import type React from 'react'
 import { useForm } from '../hooks/useForm'
 import InputField from './InputField'
 
-interface ContactFormData {
+interface ContactFormData extends Record<string, unknown> {
   name: string
   email: string
   age: string
@@ -64,7 +64,7 @@ export const ContactForm: React.FC = () => {
     <div className='contact-form'>
       <h2 className='contact-form__title'>お問い合わせフォーム</h2>
 
-      <form onSubmit={handleSubmit} className='contact-form__form' noValidate>
+      <form onSubmit={handleSubmit} className='contact-form__form' noValidate role='form'>
         <InputField
           label='お名前'
           name='name'
