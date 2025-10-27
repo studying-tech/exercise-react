@@ -1,80 +1,73 @@
-/**
- * React Form Components - Input Field Component
- * 再利用可能な入力フィールドコンポーネント
- */
+import React from 'react';
 
-import type React from 'react'
-import type { ChangeEvent } from 'react'
-
-export interface InputFieldProps {
+// 【課題18】InputFieldPropsインターフェース
+type InputFieldProps = {
   label: string
   name: string
-  type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'url'
-  value: string
+  type?: 'text' | 'email' | 'password' | 'tel' | 'number'
+  value: string | number
   error?: string
   touched?: boolean
-  placeholder?: string
   required?: boolean
+  placeholder?: string
   disabled?: boolean
-  autoComplete?: string
-  onChange: (event: ChangeEvent<HTMLInputElement>) => void
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
   onBlur: () => void
-  className?: string
 }
 
-export const InputField: React.FC<InputFieldProps> = ({
+// 【課題19】InputFieldコンポーネント
+export const InputField: React.FC<InputFieldProps> = React.memo(({
   label,
   name,
   type = 'text',
   value,
   error,
   touched,
+  required,
   placeholder,
-  required = false,
-  disabled = false,
-  autoComplete,
+  disabled,
   onChange,
   onBlur,
-  className = '',
 }) => {
-  const hasError = touched && error
-  const fieldId = `field-${name}`
-  const errorId = `${fieldId}-error`
+  // 【課題20】エラー表示条件
+  const showError = touched && !!error
 
   return (
-    <div className={`input-field ${className}`}>
-      <label htmlFor={fieldId} className='input-field__label'>
+    // 修正: form-field -> input-field
+    <div className="input-field">
+      {/* 【課題21】ラベル */}
+      {/* 修正: form-field__label -> input-field__label */}
+      <label htmlFor={name} className="input-field__label">
         {label}
-        {required && (
-          <span className='input-field__required' aria-label='必須'>
-            *
-          </span>
-        )}
+        {/* 修正: form-field__required -> input-field__required */}
+        {required && <span className="input-field__required">*</span>}
       </label>
 
+      {/* 【課題22】input要素 */}
       <input
-        id={fieldId}
+        id={name}
         name={name}
         type={type}
         value={value}
         placeholder={placeholder}
-        required={required}
         disabled={disabled}
-        autoComplete={autoComplete}
         onChange={onChange}
         onBlur={onBlur}
-        className={`input-field__input ${hasError ? 'input-field__input--error' : ''}`}
-        aria-invalid={hasError}
-        aria-describedby={hasError ? errorId : undefined}
+        // 修正: form-field__input と エラー時クラス
+        className={`input-field__input ${showError ? 'input-field__input--error' : ''}`}
+        aria-invalid={showError}
+        aria-describedby={showError ? `${name}-error` : undefined}
       />
 
-      {hasError && (
-        <div id={errorId} className='input-field__error' role='alert'>
+      {/* 【課題23】エラーメッセージ */}
+      {showError && (
+        // 修正: form-field__error -> input-field__error
+        <span id={`${name}-error`} className="input-field__error" role="alert">
           {error}
-        </div>
+        </span>
       )}
     </div>
   )
-}
+})
 
-export default InputField
+InputField.displayName = 'InputField'
