@@ -1,178 +1,238 @@
-/**
- * React Form Components - Contact Form
- * カスタムフックを活用したフォーム実装例
- */
-
 import type React from 'react'
 import { useForm } from '../hooks/useForm'
-import InputField from './InputField'
+import { CheckboxField } from './CheckboxField'
+import { InputField } from './InputField'
+import { RadioGroup } from './RadioGroup'
+import { SelectField } from './SelectField'
+import { useTranslation } from 'react-i18next' // ★ 1. useTranslationをインポート
 
-interface ContactFormData {
-  name: string
-  email: string
-  age: string
-  comment: string
+type FormData = {
+	name: string
+	email: string
+	subject: string
+	category: string
+	message: string
+	subscribe: boolean
+	skills: string[]
 }
-
-const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export const ContactForm: React.FC = () => {
-  const { values, errors, touched, isValid, isSubmitting, handleChange, handleBlur, handleSubmit, resetForm } =
-    useForm<ContactFormData>({
-      initialValues: {
-        name: '',
-        email: '',
-        age: '',
-        comment: '',
-      },
-      validationRules: {
-        name: {
-          required: true,
-          minLength: 2,
-          maxLength: 20,
-        },
-        email: {
-          required: true,
-          pattern: emailRegex,
-        },
-        age: {
-          required: true,
-          custom: (value) => {
-            const age = Number.parseInt(value)
-            if (Number.isNaN(age)) return '数値を入力してください'
-            if (age < 0 || age > 120) return '0-120の範囲で入力してください'
-            return undefined
-          },
-        },
-        comment: {
-          maxLength: 200,
-        },
-      },
-      onSubmit: async (data) => {
-        // 実際の送信処理をここに実装
-        console.log('フォーム送信データ:', data)
+	// ★ 2. useTranslationフックを呼び出す
+	const { t } = useTranslation();
 
-        // 送信のシミュレーション
-        await new Promise((resolve) => setTimeout(resolve, 1000))
+	const initialValues: FormData = {
+		name: '',
+		email: '',
+		subject: '',
+		category: '',
+		message: '',
+		subscribe: false,
+		skills: [''],
+	}
 
-        alert('フォームが正常に送信されました！')
-        resetForm()
-      },
-    })
+	const validationRules = {
+		name: { required: 'errorRequired', minLength: 2, maxLength: 50 }, // ★ エラーキーを直接指定
+		email: { required: 'errorRequired', pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, patternError: 'errorEmailFormat' }, // ★ エラーキーを直接指定
+		subject: { required: 'errorRequired' }, // ★ エラーキーを直接指定
+		message: { required: 'errorRequired', minLength: 10, maxLength: 500 }, // ★ エラーキーを直接指定
+	}
 
-  return (
-    <div className='contact-form'>
-      <h2 className='contact-form__title'>お問い合わせフォーム</h2>
+	const handleFormSubmit = async (formData: FormData) => {
+		console.log('Form submitted:', formData)
+		await new Promise((resolve) => setTimeout(resolve, 1000))
+		alert(t('alertSuccess')); // ★ 3. アラート文を翻訳
+		resetForm()
+	}
 
-      <form onSubmit={handleSubmit} className='contact-form__form' noValidate>
-        <InputField
-          label='お名前'
-          name='name'
-          value={values.name}
-          error={errors.name}
-          touched={touched.name}
-          required
-          placeholder='山田 太郎'
-          onChange={handleChange('name')}
-          onBlur={handleBlur('name')}
-        />
+	const {
+		values,
+		errors,
+		touched,
+		isSubmitting,
+		isValid,
+		handleChange,
+		handleBlur,
+		handleSubmit,
+		resetForm,
+		setValues,
+	} = useForm<FormData>({
+		initialValues,
+		validationRules,
+		onSubmit: handleFormSubmit,
+		storageKey: 'contactForm',
+	})
 
-        <InputField
-          label='メールアドレス'
-          name='email'
-          type='email'
-          value={values.email}
-          error={errors.email}
-          touched={touched.email}
-          required
-          placeholder='example@email.com'
-          autoComplete='email'
-          onChange={handleChange('email')}
-          onBlur={handleBlur('email')}
-        />
+	// ★ 4. 選択肢もt()を使って多言語化
+	const categoryOptions = [
+		{ value: 'general', label: t('categoryOptionGeneral') },
+		{ value: 'technical', label: t('categoryOptionTechnical') },
+		{ value: 'billing', label: t('categoryOptionBilling') },
+		{ value: 'other', label: t('categoryOptionOther') },
+	]
+	const subjectOptions = [
+		{ value: 'inquiry', label: t('subjectOptionInquiry') },
+		{ value: 'feedback', label: t('subjectOptionFeedback') },
+		{ value: 'support', label: t('subjectOptionSupport') },
+	]
 
-        <InputField
-          label='年齢'
-          name='age'
-          type='number'
-          value={values.age}
-          error={errors.age}
-          touched={touched.age}
-          required
-          placeholder='25'
-          onChange={handleChange('age')}
-          onBlur={handleBlur('age')}
-        />
+	const handleSkillChange = (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
+		const newSkills = [...values.skills]
+		newSkills[index] = e.target.value
+		setValues({
+			...values,
+			skills: newSkills,
+		})
+	}
 
-        <div className='input-field'>
-          <label htmlFor='field-comment' className='input-field__label'>
-            コメント
-            <span className='input-field__optional'>（任意）</span>
-          </label>
+	const addSkillField = () => {
+		setValues({
+			...values,
+			skills: [...values.skills, ''],
+		})
+	}
 
-          <textarea
-            id='field-comment'
-            name='comment'
-            value={values.comment}
-            placeholder='ご質問やご要望をお聞かせください（200文字以内）'
-            onChange={handleChange('comment')}
-            onBlur={handleBlur('comment')}
-            className={`input-field__textarea ${
-              touched.comment && errors.comment ? 'input-field__textarea--error' : ''
-            }`}
-            rows={4}
-            maxLength={200}
-            aria-invalid={touched.comment && !!errors.comment}
-            aria-describedby={touched.comment && errors.comment ? 'field-comment-error' : undefined}
-          />
+	const removeSkillField = (index: number) => {
+		if (values.skills.length <= 1) {
+			return
+		}
+		const newSkills = values.skills.filter((_, i) => i !== index)
+		setValues({
+			...values,
+			skills: newSkills,
+		})
+	}
+	
+	return (
+		// ★ 5. すべてのUIテキストをt()で置き換え
+		<form onSubmit={handleSubmit} className='contact-form' noValidate>
+			<h2>{t('formTitle')}</h2>
 
-          <div className='input-field__info'>
-            <span className='input-field__counter'>{values.comment.length}/200文字</span>
-          </div>
+			<InputField
+				label={t('labelName')}
+				name='name'
+				autocomplete='name'
+				value={values.name}
+				error={errors.name ? t(errors.name) : undefined} // ★ エラーメッセージを翻訳
+				touched={touched.name}
+				required
+				placeholder={t('placeholderName')}
+				onChange={handleChange}
+				onBlur={() => handleBlur('name')}
+			/>
 
-          {touched.comment && errors.comment && (
-            <div id='field-comment-error' className='input-field__error' role='alert'>
-              {errors.comment}
-            </div>
-          )}
-        </div>
+			<InputField
+				label={t('labelEmail')}
+				name='email'
+				type='email'
+				autocomplete='email'
+				value={values.email}
+				error={errors.email ? t(errors.email) : undefined} // ★ エラーメッセージを翻訳
+				touched={touched.email}
+				required
+				placeholder={t('placeholderEmail')}
+				onChange={handleChange}
+				onBlur={() => handleBlur('email')}
+			/>
 
-        <div className='contact-form__actions'>
-          <button
-            type='submit'
-            disabled={!isValid || isSubmitting}
-            className={`btn btn--primary ${!isValid || isSubmitting ? 'btn--disabled' : ''}`}
-          >
-            {isSubmitting ? (
-              <>
-                <span className='btn__spinner' aria-hidden='true' />
-                送信中...
-              </>
-            ) : (
-              '送信する'
-            )}
-          </button>
+			<RadioGroup
+				label={t('labelSubject')}
+				name='subject'
+				value={values.subject}
+				options={subjectOptions}
+				error={errors.subject ? t(errors.subject) : undefined} // ★ エラーメッセージを翻訳
+				touched={touched.subject}
+				required
+				onChange={handleChange}
+				onBlur={() => handleBlur('subject')}
+			/>
 
-          <button type='button' onClick={resetForm} className='btn btn--secondary' disabled={isSubmitting}>
-            リセット
-          </button>
-        </div>
-      </form>
+			<SelectField
+				label={t('labelCategory')}
+				name='category'
+				value={values.category}
+				options={categoryOptions}
+				error={errors.category}
+				touched={touched.category}
+				onChange={handleChange}
+				onBlur={() => handleBlur('category')}
+			/>
 
-      <div className='contact-form__debug'>
-        <details>
-          <summary>デバッグ情報</summary>
-          <pre>
-            <strong>Values:</strong> {JSON.stringify(values, null, 2)}
-            <strong>Errors:</strong> {JSON.stringify(errors, null, 2)}
-            <strong>Touched:</strong> {JSON.stringify(touched, null, 2)}
-            <strong>Is Valid:</strong> {isValid}
-            <strong>Is Submitting:</strong> {isSubmitting}
-          </pre>
-        </details>
-      </div>
-    </div>
-  )
+			<div className='input-field'>
+				<label htmlFor='message' className='input-field__label'>
+					{t('labelMessage')}
+					<span className='input-field__required'>*</span>
+				</label>
+				<textarea
+					id='message'
+					name='message'
+					value={values.message}
+					onChange={handleChange}
+					onBlur={() => handleBlur('message')}
+					className={`input-field__textarea ${
+						touched.message && errors.message ? 'input-field__textarea--error' : ''
+					}`}
+					rows={5}
+					placeholder={t('placeholderMessage')}
+					aria-invalid={touched.message && !!errors.message}
+					aria-describedby={touched.message && errors.message ? 'message-error' : undefined}
+				/>
+				{touched.message && errors.message && (
+					<span id='message-error' className='input-field__error' role='alert'>
+						{t(errors.message)} 
+					</span>
+				)}
+			</div>
+
+			<div className='form-group'>
+				<label className='form-group__label'>{t('labelSkills')}</label>
+				{values.skills.map((skill, index) => (
+					<div key={index} className='dynamic-field-group'>
+						<InputField
+							label=''
+							name={`skill-${index}`}
+							value={skill}
+							onChange={(e) => handleSkillChange(index, e)}
+							placeholder={t('placeholderSkill')}
+						/>
+						<button
+							type='button'
+							className='btn btn--secondary btn--small'
+							onClick={() => removeSkillField(index)}
+							disabled={values.skills.length <= 1}
+						>
+							ー
+						</button>
+						{index === values.skills.length - 1 && (
+							<button
+								type='button'
+								className='btn btn--primary btn--small'
+								onClick={addSkillField}
+							>
+								＋
+							</button>
+						)}
+					</div>
+				))}
+			</div>
+
+			<CheckboxField
+				label={t('labelSubscribe')}
+				name='subscribe'
+				checked={values.subscribe}
+				error={errors.subscribe}
+				touched={touched.subscribe}
+				onChange={handleChange}
+				onBlur={() => handleBlur('subscribe')}
+			/>
+
+			<div className='contact-form__actions'>
+				<button type='submit' disabled={!isValid || isSubmitting} className='btn btn--primary'>
+					{isSubmitting ? t('submitButtonSubmitting') : t('submitButton')}
+				</button>
+				<button type='button' onClick={resetForm} disabled={isSubmitting} className='btn btn--secondary'>
+					{t('resetButton')}
+				</button>
+			</div>
+		</form>
+	)
 }
-
-export default ContactForm

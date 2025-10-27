@@ -1,61 +1,80 @@
-/**
- * React Form Components - Main Application
- * カスタムフックを活用したフォーム実装 - メインアプリケーション
- */
+import React, { useState, useEffect } from 'react';
+import { ContactForm } from './components/ContactForm';
+import './styles/global.css';
+import { useTranslation } from 'react-i18next';
 
-import ContactForm from './components/ContactForm'
-import './styles/global.css'
+const App: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  const [theme, setTheme] = useState('light');
 
-function App() {
+  useEffect(() => {
+    const body = document.body;
+    if (theme === 'dark') {
+      body.classList.add('dark-theme');
+    } else {
+      body.classList.remove('dark-theme');
+    }
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme(prevTheme => (prevTheme === 'light' ? 'dark' : 'light'));
+  };
+
   return (
     <div className='app'>
       <header className='app__header'>
         <div className='container'>
-          <h1 className='app__title'>React フォームコンポーネント</h1>
-          <p className='app__subtitle'>useFormカスタムフックを活用した実践的なフォーム実装</p>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <h1 className='app__title'>{t('appTitle')}</h1>
+              <p className='app__subtitle'>{t('appSubtitle')}</p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <button onClick={() => i18n.changeLanguage('ja')}>日本語</button>
+              <button onClick={() => i18n.changeLanguage('en')}>English</button>
+              <button
+                onClick={toggleTheme}
+                className={`theme-toggle-simple ${theme}`}
+                aria-label="テーマを切り替える"
+              >
+                <span className="toggle-thumb"></span>
+              </button>
+            </div>
+          </div>
         </div>
       </header>
 
-      <main className='app__main'>
+      <main className='app-main'>
         <div className='container'>
-          <section className='demo-section'>
-            <ContactForm />
-          </section>
-
-          <section className='features-section'>
-            <h2 className='features-section__title'>実装機能</h2>
-            <div className='features-grid'>
-              <div className='feature-card'>
-                <h3 className='feature-card__title'>バリデーション</h3>
-                <p className='feature-card__description'>リアルタイムでの入力値検証とエラーメッセージ表示</p>
-              </div>
-
-              <div className='feature-card'>
-                <h3 className='feature-card__title'>アクセシビリティ</h3>
-                <p className='feature-card__description'>ARIA属性とキーボードナビゲーションの完全対応</p>
-              </div>
-
-              <div className='feature-card'>
-                <h3 className='feature-card__title'>型安全性</h3>
-                <p className='feature-card__description'>TypeScriptによる完全な型チェックとIntelliSense</p>
-              </div>
-
-              <div className='feature-card'>
-                <h3 className='feature-card__title'>再利用性</h3>
-                <p className='feature-card__description'>カスタムフックによるロジックの分離と再利用</p>
-              </div>
-            </div>
-          </section>
+          <ContactForm />
         </div>
       </main>
 
-      <footer className='app__footer'>
+      <section className='features-section'>
         <div className='container'>
-          <p>&copy; 2024 React Form Components - 学習目的で作成</p>
+          <h2 className='features-section__title'>{t('featuresTitle')}</h2>
+          <div className='features-grid'>
+            <div className='feature-card'>
+              <h3 className='feature-card__title'>🔍 {t('featureValidationTitle')}</h3>
+              <p className='feature-card__description'>{t('featureValidationDesc')}</p>
+            </div>
+            <div className='feature-card'>
+              <h3 className='feature-card__title'>♿ {t('featureA11yTitle')}</h3>
+              <p className='feature-card__description'>{t('featureA11yDesc')}</p>
+            </div>
+            <div className='feature-card'>
+              <h3 className='feature-card__title'>🔒 {t('featureTypesafeTitle')}</h3>
+              <p className='feature-card__description'>{t('featureTypesafeDesc')}</p>
+            </div>
+            <div className='feature-card'>
+              <h3 className='feature-card__title'>♻️ {t('featureReusableTitle')}</h3>
+              <p className='feature-card__description'>{t('featureReusableDesc')}</p>
+            </div>
+          </div>
         </div>
-      </footer>
+      </section>
     </div>
-  )
-}
+  );
+};
 
-export default App
+export default App;

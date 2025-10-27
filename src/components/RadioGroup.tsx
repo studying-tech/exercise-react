@@ -1,105 +1,89 @@
-/**
- * React Form Components - Radio Group Component
- * ラジオボタングループコンポーネント
- */
-
 import type React from 'react'
-import type { ChangeEvent } from 'react'
 
-export interface RadioOption {
-  value: string
-  label: string
-  disabled?: boolean
-  description?: string
+// 【課題33】RadioOptionインターフェース
+type RadioOption = {
+	value: string
+	label: string
 }
 
-export interface RadioGroupProps {
-  label: string
-  name: string
-  value: string
-  options: RadioOption[]
-  error?: string
-  touched?: boolean
-  required?: boolean
-  disabled?: boolean
-  onChange: (event: ChangeEvent<HTMLInputElement>) => void
-  onBlur: () => void
-  className?: string
-  inline?: boolean
+// 【課題34】RadioGroupPropsインターフェース
+type RadioGroupProps = {
+	label: string
+	name: string
+	value: string
+	options: RadioOption[]
+	error?: string
+	touched?: boolean
+	required?: boolean
+	onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
+	onBlur: () => void
 }
 
 export const RadioGroup: React.FC<RadioGroupProps> = ({
-  label,
-  name,
-  value,
-  options,
-  error,
-  touched,
-  required = false,
-  disabled = false,
-  onChange,
-  onBlur,
-  className = '',
-  inline = false,
+	label,
+	name,
+	value,
+	options,
+	error,
+	touched,
+	required,
+	onChange,
+	onBlur,
 }) => {
-  const hasError = touched && error
-  const groupId = `group-${name}`
-  const errorId = `${groupId}-error`
+	const showError = touched && !!error
 
-  return (
-    <fieldset className={`radio-group ${inline ? 'radio-group--inline' : ''} ${className}`}>
-      <legend className='radio-group__legend'>
-        {label}
-        {required && (
-          <span className='radio-group__required' aria-label='必須'>
-            *
-          </span>
-        )}
-      </legend>
+	return (
+		// 外側ラッパーのクラス名は修正済み
+		<div className="input-field">
+			{/* 課題35: fieldset */}
+			<fieldset
+				className="radio-group"
+				role="radiogroup"
+				aria-invalid={showError}
+				aria-describedby={showError ? `${name}-error` : undefined}
+			>
+				{/* 課題36: legend */}
+				<legend className="radio-group__legend">
+					{label}
+					{/* 必須マークのクラス名は修正済み */}
+					{required && <span className="radio-group__required">*</span>}
+				</legend>
 
-      <div className='radio-group__options' role='radiogroup' aria-labelledby={groupId}>
-        {options.map((option) => {
-          const optionId = `${name}-${option.value}`
-          const descriptionId = option.description ? `${optionId}-description` : undefined
+				{/* CSSの構造に合わせて .radio-group__options でラップする */}
+				<div className="radio-group__options">
+					{options.map((option, index) => {
+						const radioId = `${name}-${index}`
 
-          return (
-            <div key={option.value} className='radio-option'>
-              <input
-                id={optionId}
-                name={name}
-                type='radio'
-                value={option.value}
-                checked={value === option.value}
-                onChange={onChange}
-                onBlur={onBlur}
-                disabled={disabled || option.disabled}
-                className={`radio-option__input ${hasError ? 'radio-option__input--error' : ''}`}
-                aria-invalid={hasError}
-                aria-describedby={[hasError ? errorId : null, descriptionId].filter(Boolean).join(' ') || undefined}
-              />
+						return (
+							<div key={option.value} className="radio-option">
+								<input
+									type="radio"
+									id={radioId}
+									name={name}
+									value={option.value}
+									checked={value === option.value}
+									onChange={onChange}
+									onBlur={onBlur}
+									className="radio-option__input"
+								/>
+								
+								{/* クラス名を CSS 定義の .radio-option__radio に修正済み */}
+								<label htmlFor={radioId} className="radio-option__label">
+									<span className="radio-option__radio" aria-hidden="true" />
+									<span className="radio-option__text">{option.label}</span>
+								</label>
+							</div>
+						)
+					})}
+				</div>
+			</fieldset>
 
-              <label htmlFor={optionId} className='radio-option__label'>
-                <span className='radio-option__radio' aria-hidden='true' />
-                <span className='radio-option__text'>{option.label}</span>
-              </label>
-
-              {option.description && (
-                <div id={descriptionId} className='radio-option__description'>
-                  {option.description}
-                </div>
-              )}
-            </div>
-          )
-        })}
-      </div>
-
-      {hasError && (
-        <div id={errorId} className='radio-group__error' role='alert'>
-          {error}
-        </div>
-      )}
-    </fieldset>
-  )
+			{showError && (
+				// エラーメッセージのクラス名は修正済み
+				<span id={`${name}-error`} className="radio-group__error" role="alert">
+					{error}
+				</span>
+			)}
+		</div>
+	)
 }
-
-export default RadioGroup
